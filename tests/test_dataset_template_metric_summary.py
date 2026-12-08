@@ -79,3 +79,83 @@ def test_metric_summary_per_result_mode_remains_unchanged(tmp_path):
         ["0.400", "0.300"],
         ["0.800", "0.700"],
     ]
+
+
+def test_metric_summary_writes_per_row_model_and_data_columns(tmp_path):
+    template = _load_dataset_template()
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    _write_metrics(first, map50=0.4, fence=0.3)
+    _write_metrics(second, map50=0.8, fence=0.7)
+    output = tmp_path / "summary.csv"
+
+    template._write_metric_summary_csv(
+        [first, second],
+        output=output,
+        data="hmt_t_update_v6.1",
+        model=["yolo11n", "yolo26n"],
+        metric="map50",
+        summary_mode="overall",
+    )
+
+    with output.open(newline="", encoding="utf-8-sig") as handle:
+        rows = list(csv.reader(handle))
+    assert rows == [
+        [
+            "data",
+            "model",
+            "Class",
+            "Images",
+            "Instances",
+            "Precision",
+            "Recall",
+            "F1",
+            "mAP50",
+            "mAP50-95",
+        ],
+        [
+            "hmt_t_update_v6.1",
+            "yolo11n",
+            "all",
+            "44",
+            "171",
+            "0.733",
+            "0.657",
+            "0.693",
+            "0.400",
+            "0.671",
+        ],
+        [
+            "hmt_t_update_v6.1",
+            "yolo26n",
+            "all",
+            "44",
+            "171",
+            "0.733",
+            "0.657",
+            "0.693",
+            "0.800",
+            "0.671",
+        ],
+    ]
+
+
+def test_metric_summary_rejects_mismatched_column_length(tmp_path):
+    template = _load_dataset_template()
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    _write_metrics(first, map50=0.4, fence=0.3)
+    _write_metrics(second, map50=0.8, fence=0.7)
+
+    try:
+        template._write_metric_summary_csv(
+            [first, second],
+            output=tmp_path / "summary.csv",
+            model=["yolo11n"],
+            metric="map50",
+            summary_mode="overall",
+        )
+    except ValueError as exc:
+        assert "model must provide 2 values" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for mismatched model column")

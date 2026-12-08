@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 from yolo_data_manager import YoloManager, merge_modalities
@@ -168,14 +169,30 @@ def _format_count_value(value: object) -> str:
     return "" if value is None else str(int(value))
 
 
+def _column_values(value: object, count: int, name: str) -> list[object]:
+    """Expand a scalar or per-result sequence into one value per metrics output."""
+
+    if value is None:
+        return [None] * count
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        return [value] * count
+    values = list(value)
+    if len(values) != count:
+        raise ValueError(
+            f"{name} must provide {count} values to match metric_outputs, "
+            f"got {len(values)}"
+        )
+    return values
+
+
 def _write_metric_summary_csv(
     metric_outputs: list[Path],
     *,
     output: str | Path = "ydm_results/metric_summary.csv",
-    data: str | None = None,
-    model: str | None = None,
-    weight: str | None = None,
-    method: str | None = None,
+    data: str | Sequence[str] | None = None,
+    model: str | Sequence[str] | None = None,
+    weight: str | Sequence[str] | None = None,
+    method: str | Sequence[str] | None = None,
     conf: object = None,
     metric: str = None,
     summary_mode: str = "per_result",
@@ -187,6 +204,11 @@ def _write_metric_summary_csv(
     per-class values. ``overall`` writes one row per metrics output using the
     aggregate ``all`` row: images, instances, precision, recall, F1, mAP50,
     and mAP50-95. ``total`` is accepted as an alias for ``overall``.
+
+    ``data``, ``model``, ``weight``, ``method`` and ``conf`` become optional
+    columns. Pass a single value to repeat it on every row, or a sequence with
+    one value per entry in ``metric_outputs`` (e.g. one model name per
+    prediction run).
     """
 
     if not metric_outputs:
@@ -233,12 +255,13 @@ def _write_metric_summary_csv(
         ("method", method),
         ("conf", conf),
     ]
-    optional_fields = [
-        (name, value)
-        for name, value in optional_fields
-        if value is not None and str(value).strip()
-    ]
-    headers = [name for name, _value in optional_fields]
+    columns: list[tuple[str, list[object]]] = []
+    for name, raw_value in optional_fields:
+        values = _column_values(raw_value, len(payloads), name)
+        if all(value is None or not str(value).strip() for value in values):
+            continue
+        columns.append((name, values))
+    headers = [name for name, _values in columns]
     if normalized_mode == "overall":
         headers.extend(
             [
@@ -254,7 +277,7 @@ def _write_metric_summary_csv(
         )
         rows = [
             [
-                *[value for _name, value in optional_fields],
+                *[values[index] for _name, values in columns],
                 "all",
                 _format_count_value(payload.get("images")),
                 _format_count_value(payload.get("labels")),
@@ -264,18 +287,18 @@ def _write_metric_summary_csv(
                 _format_metric_value(payload.get("map50")),
                 _format_metric_value(payload.get("map")),
             ]
-            for payload in payloads
+            for index, payload in enumerate(payloads)
         ]
     else:
         headers.append(aggregate_key)
         headers.extend(class_names)
         rows = [
             [
-                *[value for _name, value in optional_fields],
+                *[values[index] for _name, values in columns],
                 _format_metric_value(payload[aggregate_key]),
                 *[_format_metric_value(values.get(name)) for name in class_names],
             ]
-            for payload, values in zip(payloads, class_values)
+            for index, (payload, values) in enumerate(zip(payloads, class_values))
         ]
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -39,6 +39,10 @@ PRED_NAMES = [
     "predict-5",
     "predict-6",
 ]
+# One model-name label per PRED_NAMES entry, written to the summary CSV.
+# Replace the values with real weight/model names if the run names are not
+# descriptive enough.
+MODEL_NAMES = list(PRED_NAMES)
 
 QUERY_CLASS = None
 SELECTION_FILE = None
@@ -73,6 +77,9 @@ RUN_LIST = [
 METRIC_SUMMARY = {
     "metric": "map50",
     "csv": None,  # defaults to <dataset>/ydm_evaluation/metric_summary.csv
+    # Extra CSV columns: dataset name and one model name per PRED_NAMES entry.
+    "data": DATA_DIR.name,
+    "model": MODEL_NAMES,
 }
 
 
@@ -155,6 +162,8 @@ def main() -> None:
 
         _write_metric_summary_csv(
             metric_outputs,
+            data=METRIC_SUMMARY["data"],
+            model=METRIC_SUMMARY["model"],
             metric=str(METRIC_SUMMARY["metric"]),
             summary_mode="overall",
         )
