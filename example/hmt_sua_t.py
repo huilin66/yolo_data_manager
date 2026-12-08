@@ -80,8 +80,7 @@ RUN_LIST = [
 ]
 METRIC_SUMMARY = {
     "metric": "map50",
-    "csv": None,  # defaults to <dataset>/ydm_evaluation/metric_summary.csv
-    # Extra CSV columns: dataset name and one model name per PRED_NAMES entry.
+    "csv": None,
     "data": DATA_DIR.name,
     "model": MODEL_NAMES,
 }

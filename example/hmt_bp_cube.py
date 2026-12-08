@@ -49,6 +49,14 @@ PRED_NAMES = [
     "predict-17",
     "predict-18",
 ]
+MODEL_NAMES = [
+    "yolo8",
+    "yolo9",
+    "yolo10",
+    "yolo11",
+    "yolo12",
+    "yolo26",
+]
 CROP_MAP_LABEL = {
     # os.path.join(CROP_ROOT_LABEL, "2_l"): "Leakage",
     # os.path.join(CROP_ROOT_LABEL, "2_none"): "none",
@@ -89,7 +97,9 @@ RUN_LIST = [
 ]
 METRIC_SUMMARY = {
     "metric": "map50",
-    "csv": None,  # defaults to <dataset>/ydm_evaluation/metric_summary.csv
+    "csv": None,
+    "data": DATA_DIR.name,
+    "model": MODEL_NAMES,
 }
 
 
@@ -170,6 +180,8 @@ def main() -> None:
 
         _write_metric_summary_csv(
             metric_outputs,
+            data=METRIC_SUMMARY["data"],
+            model=METRIC_SUMMARY["model"],
             metric=str(METRIC_SUMMARY["metric"]),
             summary_mode="overall",
         )
