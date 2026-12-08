@@ -39,10 +39,14 @@ PRED_NAMES = [
     "predict-5",
     "predict-6",
 ]
-# One model-name label per PRED_NAMES entry, written to the summary CSV.
-# Replace the values with real weight/model names if the run names are not
-# descriptive enough.
-MODEL_NAMES = list(PRED_NAMES)
+MODEL_NAMES = [
+    "yolo8",
+    "yolo9",
+    "yolo10",
+    "yolo11",
+    "yolo12",
+    "yolo26",
+]
 
 QUERY_CLASS = None
 SELECTION_FILE = None
