@@ -161,7 +161,8 @@ def main() -> None:
                 # min_pixels=50,
                 only_val=True,
                 class_map=METRIC_CLASS_MAP,
-                overlap_metric="ios",
+                # overlap_metric="ios",
+                overlap_metric="iou",
                 allow_duplicate_matches=True,
                 conf=0.1,
             )
